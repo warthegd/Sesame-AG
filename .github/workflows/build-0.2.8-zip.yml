@@ -49,6 +49,15 @@ jobs:
           echo "找到项目目录：$project_dir"
           ls -la "$project_dir"
 
+          # The source ZIP has no .git metadata, but the Gradle build reads Git version information.
+          cd "$project_dir"
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Prepare Sesame-AG 0.2.8 source for CI build"
+          git tag v0.2.8
+
       - name: Build release APKs
         working-directory: ${{ steps.locate.outputs.project_dir }}
         run: |
