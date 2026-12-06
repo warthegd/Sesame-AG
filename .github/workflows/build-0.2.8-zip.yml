@@ -26,10 +26,12 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Install Android SDK packages
-        run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "latest"
+          packages: "platform-tools platforms;android-37 build-tools;37.0.0"
+          accept-android-sdk-licenses: true
 
       - name: Extract 0.2.8 source ZIP
         id: locate
