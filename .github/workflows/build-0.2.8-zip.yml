@@ -1,0 +1,68 @@
+name: Build Sesame-AG 0.2.8 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - build-0.2.8
+    paths:
+      - "Sesame-AG-4430-0.2.8.zip"
+      - ".github/workflows/build-0.2.8-zip.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: oracle
+          java-version: "17.0.1"
+          architecture: x64
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          yes | sdkmanager --licenses >/dev/null || true
+
+      - name: Extract 0.2.8 source ZIP
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q "Sesame-AG-4430-0.2.8.zip" -d "$RUNNER_TEMP/sesame028"
+          wrapper="$(find "$RUNNER_TEMP/sesame028" -type f -name gradlew -print -quit)"
+          if [[ -z "$wrapper" ]]; then
+            echo "ZIP 内没有找到 gradlew，无法确认 Android 项目目录。" >&2
+            exit 1
+          fi
+          project_dir="$(dirname "$wrapper")"
+          echo "project_dir=$project_dir" >> "$GITHUB_OUTPUT"
+          echo "找到项目目录：$project_dir"
+          ls -la "$project_dir"
+
+      - name: Build release APKs
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sesame-AG-0.2.8-APKs
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
